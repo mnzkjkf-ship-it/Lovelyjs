@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สายไป — Endless Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Noto+Serif+Thai:wght@200;300;400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-deep: #050811;
+      --bg-mid: #0d1526;
+      --gold-soft: #d6b97e;
+      --gold-dim: rgba(214, 185, 126, 0.24);
+      --silver-soft: rgba(226, 232, 240, 0.88);
+      --silver-dim: rgba(226, 232, 240, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #111b33 0%, var(--bg-mid) 44%, var(--bg-deep) 100%);
+      color: var(--silver-soft);
+      font-family: "Noto Serif Thai", "Cormorant Garamond", serif;
+      user-select: none;
+    }
+
+    #starfield {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      width: min(76vw, 600px);
+      height: min(76vw, 600px);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -56%);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(214, 185, 126, 0.085) 0%, rgba(56, 78, 122, 0.04) 46%, transparent 72%);
+      pointer-events: none;
+      z-index: 1;
+      animation: breathe 10s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% {
+        transform: translate(-50%, -56%) scale(0.95);
+        opacity: 0.68;
+      }
+      50% {
+        transform: translate(-50%, -56%) scale(1.07);
+        opacity: 1;
+      }
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 28px;
+    }
+
+    .clock-stage {
+      position: relative;
+      width: min(82vw, 390px);
+      height: min(82vw, 390px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* วงแหวนดาราศาสตร์รอบนอกหมุนช้าๆ */
+    .celestial-ring {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .ring-outer {
+      inset: -14px;
+      border: 1px dashed rgba(214, 185, 126, 0.16);
+      animation: spinSlow 90s linear infinite;
+    }
+
+    .ring-outer::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 50%;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(214, 185, 126, 0.55);
+      transform: translateX(-50%);
+      box-shadow: 0 0 10px rgba(214, 185, 126, 0.6);
+    }
+
+    .ring-inner {
+      inset: -4px;
+      border: 1px solid rgba(226, 232, 240, 0.08);
+      border-top-color: rgba(214, 185, 126, 0.28);
+      border-bottom-color: rgba(214, 185, 126, 0.18);
+      animation: spinReverse 60s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    .clock-face {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 1px solid rgba(214, 185, 126, 0.25);
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.03), rgba(5, 8, 17, 0.56) 72%);
+      box-shadow:
+        0 0 65px rgba(0, 0, 0, 0.6),
+        inset 0 0 44px rgba(214, 185, 126, 0.05);
+      backdrop-filter: blur(5px);
+    }
+
+    .clock-face::before {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(226, 232, 240, 0.05);
+    }
+
+    .ticks {
+      position: absolute;
+      inset: 0;
+    }
+
+    .tick {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      width: 1px;
+      height: 7px;
+      background: rgba(226, 232, 240, 0.2);
+      transform-origin: 50% calc(min(41vw, 195px) - 10px);
+    }
+
+    .tick.major {
+      width: 1.5px;
+      height: 13px;
+      background: rgba(214, 185, 126, 0.65);
+    }
+
+    .dot-accent {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(214, 185, 126, 0.55);
+      box-shadow: 0 0 8px rgba(214, 185, 126, 0.4);
+    }
+
+    .dot-top { top: 28px; left: 50%; transform: translateX(-50%); }
+    .dot-right { right: 28px; top: 50%; transform: translateY(-50%); }
+    .dot-bottom { bottom: 28px; left: 50%; transform: translateX(-50%); }
+    .dot-left { left: 28px; top: 50%; transform: translateY(-50%); }
+
+    .hand {
+      position: absolute;
+      left: 50%;
+      bottom: 50%;
+      transform-origin: 50% 100%;
+      border-radius: 999px;
+      will-change: transform;
+    }
+
+    .hand-hour {
+      width: 3px;
+      height: 25%;
+      margin-left: -1.5px;
+      background: linear-gradient(to top, rgba(226, 232, 240, 0.92), rgba(226, 232, 240, 0.52));
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .hand-minute {
+      width: 2px;
+      height: 35%;
+      margin-left: -1px;
+      background: linear-gradient(to top, rgba(226, 232, 240, 0.86), rgba(226, 232, 240, 0.44));
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .hand-second {
+      width: 1.2px;
+      height: 43%;
+      margin-left: -0.6px;
+      background: linear-gradient(to top, var(--gold-soft), rgba(214, 185, 126, 0.25));
+      box-shadow: 0 0 12px rgba(214, 185, 126, 0.5);
+    }
+
+    .center-cap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold-soft);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 14px rgba(214, 185, 126, 0.7);
+      z-index: 5;
+    }
+
+    .digital-time {
+      margin-top: -4px;
+      font-family: "Cormorant Garamond", serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.3em;
+      color: var(--silver-dim);
+      font-weight: 300;
+    }
+
+    .quote-area {
+      min-height: 76px;
+      max-width: 580px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .quote-text {
+      font-size: clamp(1rem, 2.5vw, 1.26rem);
+      font-weight: 200;
+      line-height: 1.9;
+      letter-spacing: 0.04em;
+      color: rgba(241, 245, 249, 0.88);
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 1.4s ease, transform 1.4s ease;
+    }
+
+    .quote-text.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .elapsed {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.2em;
+      color: rgba(226, 232, 240, 0.34);
+    }
+
+    .sound-btn {
+      background: rgba(13, 21, 38, 0.58);
+      border: 1px solid rgba(214, 185, 126, 0.26);
+      color: rgba(226, 232, 240, 0.78);
+      font-family: "Noto Serif Thai", serif;
+      font-size: 0.8rem;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      padding: 7px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.35s ease;
+    }
+
+    .sound-btn:hover {
+      border-color: rgba(214, 185, 126, 0.6);
+      color: var(--gold-soft);
+      background: rgba(214, 185, 126, 0.08);
+    }
+
+    .sound-btn.active {
+      border-color: rgba(214, 185, 126, 0.68);
+      color: var(--gold-soft);
+      background: rgba(214, 185, 126, 0.14);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+  <div class="ambient-glow"></div>
+
+  <main class="container">
+    <div class="clock-stage">
+      <div class="celestial-ring ring-outer"></div>
+      <div class="celestial-ring ring-inner"></div>
+
+      <div class="clock-face" id="clockFace">
+        <div class="ticks" id="ticks"></div>
+        <span class="dot-accent dot-top"></span>
+        <span class="dot-accent dot-right"></span>
+        <span class="dot-accent dot-bottom"></span>
+        <span class="dot-accent dot-left"></span>
+        <div class="hand hand-hour" id="hourHand"></div>
+        <div class="hand hand-minute" id="minuteHand"></div>
+        <div class="hand hand-second" id="secondHand"></div>
+        <div class="center-cap"></div>
+      </div>
+    </div>
+
+    <div class="digital-time" id="digitalTime">00:00:00</div>
+
+    <div class="quote-area">
+      <p class="quote-text" id="quoteText"></p>
+    </div>
+  </main>
+
+  <div class="controls">
+    <span class="elapsed" id="elapsedTime">00:00:00</span>
+    <button class="sound-btn" id="soundBtn" type="button">เปิดเสียง</button>
+  </div>
+
+  <script>
+    // 1. สร้างขีดบอกเวลา 60 ขีด
+    const ticksEl = document.getElementById("ticks");
+    for (let i = 0; i < 60; i++) {
+      const tick = document.createElement("div");
+      tick.className = i % 5 === 0 ? "tick major" : "tick";
+      tick.style.transform = `rotate(${i * 6}deg)`;
+      ticksEl.appendChild(tick);
+    }
+
+    // 2. นาฬิกาอนาล็อกหมุนเดินหน้าต่อเนื่องไม่หยุด + ตัวนับเวลาที่ผ่านไป
+    const hourHand = document.getElementById("hourHand");
+    const minuteHand = document.getElementById("minuteHand");
+    const secondHand = document.getElementById("secondHand");
+    const digitalTime = document.getElementById("digitalTime");
+    const elapsedTime = document.getElementById("elapsedTime");
+    const openedAt = Date.now();
+
+    function pad(num) {
+      return String(num).padStart(2, "0");
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const ms = now.getMilliseconds();
+      const sec = now.getSeconds() + ms / 1000;
+      const min = now.getMinutes() + sec / 60;
+      const hr = (now.getHours() % 12) + min / 60;
+
+      secondHand.style.transform = `rotate(${sec * 6}deg)`;
+      minuteHand.style.transform = `rotate(${min * 6}deg)`;
+      hourHand.style.transform = `rotate(${hr * 30}deg)`;
+
+      digitalTime.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+      const diffSec = Math.floor((Date.now() - openedAt) / 1000);
+      const eh = Math.floor(diffSec / 3600);
+      const em = Math.floor((diffSec % 3600) / 60);
+      const es = diffSec % 60;
+      elapsedTime.textContent = `${pad(eh)}:${pad(em)}:${pad(es)}`;
+
+      requestAnimationFrame(updateClock);
+    }
+    requestAnimationFrame(updateClock);
+
+    // 3. ชุดข้อความไม่ซ้ำ 1,000 ประโยค (10 x 10 x 10 = 1,000) ด้วย Shuffle Bag
+    const partA = [
+      "เข็มนาฬิกายังคงเดินไปข้างหน้า",
+      "ทุกวินาทีที่เพิ่งผ่านไป",
+      "ความทรงจำในวันเก่า",
+      "คำพูดที่ยังไม่ได้เอ่ยออกไป",
+      "เสียงเพลงที่ดังแผ่วเบาในคืนนี้",
+      "แสงไฟสลัวริมหน้าต่าง",
+      "เงาของเวลาที่ทอดยาว",
+      "ความคิดถึงที่ไร้เสียง",
+      "ลมหนาวที่พัดผ่านช้าๆ",
+      "ทุกการรอคอยที่ไม่มีกำหนด"
+    ];
+
+    const partB = [
+      "ไม่เคยย้อนกลับมาให้แก้ไข",
+      "ยังคงชัดเจนอยู่ในใจเสมอ",
+      "ค่อยๆ เลือนหายไปตามกาลเวลา",
+      "กลายเป็นเพียงเรื่องราวที่สายไป",
+      "ย้ำเตือนให้รู้ว่าทุกอย่างเปลี่ยนไป",
+      "พาใจกลับไปนึกถึงวันวาน",
+      "เดินทางผ่านไปอย่างเงียบงัน",
+      "ทิ้งไว้เพียงร่องรอยอันแผ่วเบา",
+      "สอนให้เราเข้าใจความว่างเปล่า",
+      "หมุนวนอยู่ท่ามกลางความเงียบ"
+    ];
+
+    const partC = [
+      "แม้เราจะอยากยื้อไว้แค่ไหนก็ตาม",
+      "โดยไม่เคยรอใครเลยสักวินาที",
+      "จนกว่าจะถึงวันที่ใจยอมรับได้",
+      "ในค่ำคืนที่ทุกอย่างหยุดนิ่ง",
+      "เหลือเพียงเวลาที่เดินต่อไปไม่หยุด",
+      "ราวกับไม่มีอะไรเกิดขึ้นมาก่อน",
+      "ท่ามกลางความเงียบงันของท้องฟ้า",
+      "ก่อนที่รุ่งเช้าจะมาถึงอีกครั้ง",
+      "ในวันที่ทุกคำพูดช้าเกินไปเสียแล้ว",
+      "และยังคงอยู่ตรงนั้นเสมอมา"
+    ];
+
+    function generateUniqueQuotes() {
+      const list = [];
+      for (let i = 0; i < partA.length; i++) {
+        for (let j = 0; j < partB.length; j++) {
+          for (let k = 0; k < partC.length; k++) {
+            list.push(`${partA[i]} ${partB[j]} ${partC[k]}`);
+          }
+        }
+      }
+      return list;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    const allQuotes = generateUniqueQuotes();
+    let quoteDeck = shuffle(allQuotes);
+    let quoteIndex = 0;
+    const quoteEl = document.getElementById("quoteText");
+
+    function showNextQuote() {
+      quoteEl.classList.remove("visible");
+
+      setTimeout(() => {
+        if (quoteIndex >= quoteDeck.length) {
+          quoteDeck = shuffle(allQuotes);
+          quoteIndex = 0;
+        }
+        quoteEl.textContent = quoteDeck[quoteIndex++];
+        quoteEl.classList.add("visible");
+      }, 1400);
+    }
+
+    quoteEl.textContent = quoteDeck[quoteIndex++];
+    requestAnimationFrame(() => quoteEl.classList.add("visible"));
+    setInterval(showNextQuote, 8000);
+
+    // 4. พื้นหลังละอองดาวลอยขึ้นช้าๆ
+    const canvas = document.getElementById("starfield");
+    const ctx = canvas.getContext("2d");
+    let width = 0;
+    let height = 0;
+    const stars = [];
+
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    for (let i = 0; i < 110; i++) {
+      stars.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.45 + 0.25,
+        speed: Math.random() * 0.14 + 0.03,
+        alpha: Math.random() * 0.5 + 0.12,
+        twinkle: Math.random() * Math.PI * 2
+      });
+    }
+
+    function animateStars() {
+      ctx.clearRect(0, 0, width, height);
+      for (const s of stars) {
+        s.y -= s.speed;
+        s.twinkle += 0.01;
+        if (s.y < -4) {
+          s.y = height + 4;
+          s.x = Math.random() * width;
+        }
+        const a = s.alpha * (0.65 + 0.35 * Math.sin(s.twinkle));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(226, 232, 240, ${a.toFixed(3)})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(animateStars);
+    }
+    requestAnimationFrame(animateStars);
+
+    // 5. ระบบเสียง Ambient + เสียงเข็มนาฬิกาเดินนุ่มนวล (Web Audio API)
+    let audioCtx = null;
+    let isSoundOn = false;
+    let masterGain = null;
+    let tickTimer = null;
+    const soundBtn = document.getElementById("soundBtn");
+
+    function createAmbientSound() {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0;
+      masterGain.connect(audioCtx.destination);
+
+      const freqs = [110, 164.81, 196.0, 246.94];
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        osc.type = idx % 2 === 0 ? "sine" : "triangle";
+        osc.frequency.value = f;
+
+        filter.type = "lowpass";
+        filter.frequency.value = 400;
+
+        gain.gain.value = idx === 0 ? 0.06 : 0.024;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        osc.start();
+      });
+    }
+
+    function playSoftTick() {
+      if (!audioCtx || !isSoundOn) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.exponentialRampToValueAtTime(135, now + 0.035);
+
+      gain.gain.setValueAtTime(0.032, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    }
+
+    soundBtn.addEventListener("click", () => {
+      if (!audioCtx) {
+        createAmbientSound();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      isSoundOn = !isSoundOn;
+      soundBtn.classList.toggle("active", isSoundOn);
+      soundBtn.textContent = isSoundOn ? "ปิดเสียง" : "เปิดเสียง";
+
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.linearRampToValueAtTime(isSoundOn ? 0.85 : 0.0, now + 1.2);
+
+      if (isSoundOn) {
+        playSoftTick();
+        tickTimer = setInterval(playSoftTick, 1000);
+      } else {
+        clearInterval(tickTimer);
+        tickTimer = null;
+      }
+    });
+  </script>
+</body>
+</html>
